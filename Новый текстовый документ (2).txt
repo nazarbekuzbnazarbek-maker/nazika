@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MiceMiner - Hamster Kombat Style</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-body: #050808;
+            --panel-bg: #101616;
+            --gold: #f3ba2f;
+            --gold-shadow: rgba(243, 186, 47, 0.3);
+            --text-gray: #8e9999;
+            --border: 1px solid #202a2a;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-body);
+            color: white;
+            font-family: 'Arial', sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Top User Bar */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+        }
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .avatar { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--gold); padding: 2px; }
+        .online-dot { color: #2ecc71; font-size: 10px; font-weight: bold; margin-top: 2px; display: block; }
+
+        /* Navigation Tabs */
+        .top-nav {
+            display: flex;
+            padding: 0 15px;
+            gap: 8px;
+        }
+        .nav-item {
+            flex: 1;
+            background: var(--panel-bg);
+            border: var(--border);
+            padding: 12px 5px;
+            text-align: center;
+            border-radius: 12px;
+            font-size: 11px;
+            color: var(--text-gray);
+            transition: 0.3s;
+        }
+        .nav-item.active { border-bottom: 3px solid var(--gold); color: white; }
+        .nav-item i { display: block; margin-bottom: 6px; font-size: 20px; color: var(--gold); }
+
+        /* Clicker Area */
+        .main-game {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .boost-box {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: var(--panel-bg);
+            border: var(--border);
+            padding: 10px;
+            border-radius: 12px;
+            width: 140px;
+            text-align: left;
+        }
+
+        .balance-display {
+            font-size: 48px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 5px;
+        }
+        .balance-display img { width: 40px; height: 40px; }
+
+        .coin-label { color: var(--text-gray); font-size: 12px; letter-spacing: 1px; margin-bottom: 25px; }
+
+        /* The Big Circle */
+        .click-circle {
+            width: 260px;
+            height: 260px;
+            background: radial-gradient(circle, var(--gold-shadow) 0%, transparent 75%);
+            border: 8px solid var(--gold);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 40px var(--gold-shadow);
+            cursor: pointer;
+            transition: transform 0.05s ease-out;
+            user-select: none;
+        }
+        .click-circle:active { transform: scale(0.94); }
+        .mouse-hero { width: 130px; margin-bottom: 10px; pointer-events: none; }
+
+        /* Dashboard Grid */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            padding: 0 20px 20px;
+        }
+        .card {
+            background: var(--panel-bg);
+            border: var(--border);
+            border-radius: 16px;
+            padding: 15px;
+        }
+        .card-title {
+            color: var(--gold);
+            font-size: 11px;
+            text-transform: uppercase;
+            text-align: center;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        .row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 11px; }
+        .row i { color: var(--gold); width: 16px; text-align: center; }
+
+        .task-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 10px; }
+        .btn-claim {
+            background: var(--gold);
+            color: black;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 10px;
+        }
+
+        /* Bottom Energy & Nav */
+        .energy-bar-container { padding: 0 20px 100px; }
+        .energy-info { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+        .progress-bg { height: 12px; background: #1a2222; border-radius: 10px; overflow: hidden; }
+        .progress-fill { width: 100%; height: 100%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            background: #080c0c;
+            display: flex;
+            padding: 15px 0;
+            border-top: var(--border);
+        }
+        .nav-btn { flex: 1; text-align: center; color: var(--text-gray); font-size: 10px; }
+        .nav-btn.active { color: var(--gold); }
+        .nav-btn i { display: block; font-size: 22px; margin-bottom: 5px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="user-info">
+            <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Mice" class="avatar">
+            <div>
+                <div style="font-size: 13px; font-weight: bold;">MiceMiner <span style="background: var(--gold); color: black; padding: 1px 4px; border-radius: 4px; font-size: 10px;">VIP 1</span></div>
+                <span class="online-dot">● ONLINE</span>
+            </div>
+        </div>
+        <div style="display: flex; gap: 15px; color: var(--gold); font-size: 18px;">
+            <i class="fa-solid fa-gift"></i>
+            <i class="fa-solid fa-trophy"></i>
+            <i class="fa-solid fa-gear"></i>
+        </div>
+    </div>
+
+    <div class="top-nav">
+        <div class="nav-item active"><i class="fa-solid fa-pickaxe"></i>MICE MINING</div>
+        <div class="nav-item"><i class="fa-solid fa-lock"></i>SHIFR</div>
+        <div class="nav-item"><i class="fa-solid fa-star"></i>COMBO</div>
+    </div>
+
+    <div class="main-game">
+        <div class="boost-box">
+            <div style="font-size: 11px; font-weight: bold;"><i class="fa-solid fa-rocket" style="color:var(--gold)"></i> BOOST</div>
+            <p style="font-size: 9px; color: var(--text-gray); margin: 4px 0;">Daromadingizni 2x oshiring!</p>
+            <button style="width: 100%; background: var(--gold); border: none; padding: 4px; border-radius: 4px; font-size: 9px; font-weight: bold;">BOOST FAOLLASHTIRISH</button>
+        </div>
+
+        <div class="balance-display">
+            <img src="https://cdn-icons-png.flaticon.com/512/217/217853.png"> <span id="score">47 399</span>
+        </div>
+        <div class="coin-label">MICE COIN</div>
+
+        <div class="click-circle" id="clicker">
+            <img src="https://cdn-icons-png.flaticon.com/512/2312/2312211.png" class="mouse-hero"> <div style="font-weight: bold; font-size: 15px; letter-spacing: 1px;">KONNI BOSING</div>
+            <div style="font-size: 10px; color: var(--text-gray);">Qazib olish uchun bosing</div>
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <div class="card">
+            <div class="card-title">Mining Statistikasi</div>
+            <div class="row"><i class="fa-solid fa-coins"></i> <div>Jami qazilgan<br><b>47 399</b></div></div>
+            <div class="row"><i class="fa-solid fa-bolt"></i> <div>Soatiga daromad<br><b>+250</b></div></div>
+            <div class="row"><i class="fa-solid fa-users"></i> <div>Faol konchilar<br><b>12 450</b></div></div>
+        </div>
+        <div class="card">
+            <div class="card-title">Kunlik Topshiriqlar</div>
+            <div class="task-row"><span>📅 Kunlik kirish</span><button class="btn-claim">OLISH</button></div>
+            <div class="task-row"><span>⚒ 5 marta qazish</span><button class="btn-claim">OLISH</button></div>
+            <div class="task-row"><span>👥 Taklif qilish</span><button class="btn-claim">OLISH</button></div>
+            <div class="task-row"><span>🎁 Hammasini olish</span><button class="btn-claim" style="background:#27ae60; color:white">OLISH</button></div>
+        </div>
+    </div>
+
+    <div class="energy-bar-container">
+        <div class="energy-info">
+            <span>⚡️ 2500 / 2500</span>
+            <span style="color: var(--gold); font-weight: bold;"><i class="fa-solid fa-rocket"></i> BOOST</span>
+        </div>
+        <div class="progress-bg"><div class="progress-fill"></div></div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-btn"><i class="fa-solid fa-building-columns"></i>BIRJA</div>
+        <div class="nav-btn active"><i class="fa-solid fa-pickaxe"></i>MINING</div>
+        <div class="nav-btn"><i class="fa-solid fa-users"></i>DO'STAR</div>
+        <div class="nav-btn"><i class="fa-solid fa-sack-dollar"></i>VAZIFALAR</div>
+    </div>
+
+    <script>
+        let tg = window.Telegram.WebApp;
+        tg.expand(); // Telegramda to'liq ekranda ochish
+
+        let score = 47399;
+        const scoreElement = document.getElementById('score');
+        const clicker = document.getElementById('clicker');
+
+        clicker.addEventListener('touchstart', (e) => {
+            score++;
+            scoreElement.innerText = score.toLocaleString();
+
+            // Telefonda vibratsiya berish
+            if (window.navigator.vibrate) window.navigator.vibrate(40);
+
+            // Klik effektini qo'shish (Xuddi Hamsterdagidek +1 chiqishi)
+            createParticle(e.touches[0].clientX, e.touches[0].clientY);
+        });
+
+        function createParticle(x, y) {
+            const p = document.createElement('div');
+            p.innerText = '+1';
+            p.style.position = 'fixed';
+            p.style.left = x + 'px';
+            p.style.top = y + 'px';
+            p.style.color = 'white';
+            p.style.fontWeight = 'bold';
+            p.style.pointerEvents = 'none';
+            p.style.animation = 'moveUp 0.5s ease-out forwards';
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 500);
+        }
+    </script>
+
+    <style>
+        @keyframes moveUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+    </style>
+</body>
+</html>
